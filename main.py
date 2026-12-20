@@ -9,6 +9,7 @@ DATA_FILE = Path(__file__).resolve().parent / "data" / "aircraft.json"
 
 
 def top_by_altitude(planes: Iterable[Aircraft], count: int) -> list[Aircraft]:
+    """Выбирает самые высоко летящие борта с известной высотой."""
     if count <= 0:
         raise ValueError("Количество самолётов должно быть больше нуля.")
     ranked = [(plane.altitude, plane) for plane in planes if plane.altitude is not None]
@@ -17,6 +18,7 @@ def top_by_altitude(planes: Iterable[Aircraft], count: int) -> list[Aircraft]:
 
 
 def _read_count() -> int:
+    """Запрашивает положительное число строк рейтинга."""
     while True:
         try:
             count = int(input("Сколько самолётов показать в топе по высоте? "))
@@ -28,6 +30,7 @@ def _read_count() -> int:
 
 
 def _print_planes(planes: list[Aircraft]) -> None:
+    """Печатает характеристики выбранных самолётов."""
     if not planes:
         print("Подходящих самолётов нет.")
     for plane in planes:
@@ -40,6 +43,7 @@ def _print_planes(planes: list[Aircraft]) -> None:
 
 
 def user_interaction(api: AircraftAPI, storage: AircraftStorage) -> int:
+    """Проводит интерактивный поиск и сохраняет результаты в хранилище."""
     print("Источники данных: © OpenStreetMap contributors (Nominatim), OpenSky Network.")
     try:
         country = input("Введите название страны для поиска самолётов: ").strip()

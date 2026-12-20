@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True, slots=True)
 class Aircraft:
+    """Проверенные характеристики борта с нормализованным позывным и ICAO24."""
     icao24: str
     origin_country: str
     callsign: str | None
@@ -13,6 +14,7 @@ class Aircraft:
     on_ground: bool
 
     def __post_init__(self) -> None:
+        """Проверяет значения полей и убирает пробелы из строк."""
         if not isinstance(self.icao24, str) or not re.fullmatch(r"[0-9a-fA-F]{6}", self.icao24):
             raise ValueError("ICAO24 должен содержать шесть шестнадцатеричных символов.")
         if not isinstance(self.origin_country, str) or not self.origin_country.strip():
@@ -34,13 +36,16 @@ class Aircraft:
         object.__setattr__(self, "callsign", (self.callsign or "").strip() or None)
 
     def compare_speed(self, other: "Aircraft") -> int:
+        """Сравнивает скорости двух бортов, считая неизвестную скорость меньшей."""
         return self._compare(self.speed, other.speed)
 
     def compare_altitude(self, other: "Aircraft") -> int:
+        """Сравнивает высоты двух бортов, считая неизвестную высоту меньшей."""
         return self._compare(self.altitude, other.altitude)
 
     @staticmethod
     def _compare(left: float | None, right: float | None) -> int:
+        """Возвращает -1, 0 или 1 в зависимости от порядка значений."""
         left_key = (left is not None, left)
         right_key = (right is not None, right)
         return (left_key > right_key) - (left_key < right_key)

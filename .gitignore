@@ -6,3 +6,10 @@ __pycache__/
 htmlcov/
 .env
 data/
+.env.*
+*.py[cod]
+*.log
+*.sql.gz
+.vscode/
+venv/
+.ruff_cache/
