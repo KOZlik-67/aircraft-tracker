@@ -7,8 +7,8 @@ from pathlib import Path
 import psycopg2
 from psycopg2.extras import NamedTupleCursor, execute_values
 
-from borders import Country
-from snapshot import Observation
+from aircraft_tracker.clients.borders import Country
+from aircraft_tracker.domain.snapshot import Observation
 
 SCHEMA_FILE = Path(__file__).with_name("schema.sql")
 PLANES = """

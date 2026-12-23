@@ -5,10 +5,10 @@ from unittest.mock import Mock
 import pytest
 import requests
 
-from api import APIError, AircraftAPI, OpenSkyAircraftAPI
-from main import top_by_altitude, user_interaction
-from models import Aircraft
-from storage import AircraftStorage, JsonAircraftStorage, StorageError
+from aircraft_tracker.cli.interactive import top_by_altitude, user_interaction
+from aircraft_tracker.clients.api import APIError, AircraftAPI, OpenSkyAircraftAPI
+from aircraft_tracker.domain.models import Aircraft
+from aircraft_tracker.storage.json_storage import AircraftStorage, JsonAircraftStorage, StorageError
 
 
 @pytest.fixture
@@ -22,7 +22,7 @@ def request_mock(monkeypatch):
     monkeypatch.delenv("OPENSKY_CLIENT_SECRET", raising=False)
     monkeypatch.delenv("NOMINATIM_URL", raising=False)
     mocked = Mock()
-    monkeypatch.setattr("api.requests.request", mocked)
+    monkeypatch.setattr("aircraft_tracker.clients.api.requests.request", mocked)
     return mocked
 
 

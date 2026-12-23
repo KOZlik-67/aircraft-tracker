@@ -4,7 +4,7 @@ from typing import NamedTuple
 
 import requests
 
-from models import Aircraft
+from aircraft_tracker.domain.models import Aircraft
 
 
 class APIError(RuntimeError):

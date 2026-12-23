@@ -4,30 +4,65 @@
 отбирает находящиеся в воздухе борта и строит пять отчётов по данным из базы.
 
 В выборку входят Австрия, Бельгия, Венгрия, Германия, Польша, Словакия, Словения,
-Хорватия, Чехия и Швейцария. Список задан в `borders.py`.
+Хорватия, Чехия и Швейцария. Список задан в [`borders.py`](aircraft_tracker/clients/borders.py).
 
 ## Быстрый старт
 
 Нужны Python 3.10+, запущенный PostgreSQL и интернет для загрузки снимка.
-Команды ниже рассчитаны на PowerShell из корня проекта.
+Команды для PowerShell выполняются из корня проекта.
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-$env:PGHOST = "localhost"
-$env:PGPORT = "5432"
-$env:PGUSER = "postgres"
-$env:PGDATABASE = "aircraft_tracker"
-$env:PGPASSWORD = (Get-Credential -UserName $env:PGUSER -Message "Пароль PostgreSQL").GetNetworkCredential().Password
-createdb -U $env:PGUSER aircraft_tracker
-.\.venv\Scripts\python.exe tracker.py refresh
-```
+1. Установите зависимости и создайте `.env` из шаблона. Если файл уже есть, команда сохранит его.
 
-Команда `createdb` нужна только один раз. Если она недоступна, создайте пустую
-базу `aircraft_tracker` в pgAdmin. При необходимости измените параметры подключения
-на свои. Используйте отдельную базу для проекта. Программа сама создаёт таблицы
-по `schema.sql`. Команда `refresh` заменяет содержимое обеих таблиц одним снимком.
-В конце сеанса можно удалить пароль из окружения командой `Remove-Item Env:PGPASSWORD`.
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+   if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+   ```
+
+2. Откройте `.env` и заполните все пять параметров PostgreSQL.
+
+   | Переменная | Что указать |
+   | --- | --- |
+   | `PGHOST` | Адрес сервера, например `localhost` |
+   | `PGPORT` | Порт сервера, обычно `5432` |
+   | `PGDATABASE` | Имя отдельной базы проекта, например `aircraft_tracker` |
+   | `PGUSER` | Роль PostgreSQL с правом создавать таблицы в этой базе |
+   | `PGPASSWORD` | Пароль этой роли. Если есть пробелы или символ `#`, заключите значение в одинарные кавычки |
+
+   Модуль `aircraft_tracker/config.py` читает `.env` через `python-dotenv` по пути
+   от корня проекта. Уже заданные переменные процесса имеют приоритет. Git игнорирует
+   `.env`. Публикуйте только шаблон `.env.example` без паролей и токенов.
+
+3. Один раз создайте базу в pgAdmin или утилитой `createdb` с параметрами своего
+   сервера. Пример для значений из шаблона приведён ниже. Утилита сама запросит
+   пароль, файл `.env` она не читает.
+
+   ```powershell
+   createdb -h localhost -p 5432 -U postgres -W aircraft_tracker
+   ```
+
+4. Проверьте подключение командой `summary`, затем загрузите первый снимок.
+
+   ```powershell
+   .\.venv\Scripts\python.exe tracker.py summary
+   .\.venv\Scripts\python.exe tracker.py refresh
+   ```
+
+При первом запуске программа создаёт таблицы по
+[`schema.sql`](aircraft_tracker/storage/schema.sql). До первой загрузки сводка
+предложит запустить `refresh`. Каждое обновление заменяет содержимое обеих таблиц.
+
+## Структура проекта
+
+| Пакет | Назначение |
+| --- | --- |
+| [`aircraft_tracker/clients`](aircraft_tracker/clients) | Запросы к OpenSky и Nominatim, кэширование границ |
+| [`aircraft_tracker/domain`](aircraft_tracker/domain) | Модель самолёта, проверка координат и формирование снимка |
+| [`aircraft_tracker/storage`](aircraft_tracker/storage) | Схема PostgreSQL, `DBManager` и хранение JSON |
+| [`aircraft_tracker/cli`](aircraft_tracker/cli) | Консольные команды и интерактивный режим |
+
+В корне остались два скрипта запуска. `tracker.py` работает с PostgreSQL,
+`main.py` запускает дополнительный режим с JSON.
 
 ## Отчёты
 
@@ -46,12 +81,13 @@ createdb -U $env:PGUSER aircraft_tracker
 Методы выборки бортов возвращают все сохранённые поля в именованных кортежах.
 В консоли показаны ICAO24, позывной, страна наблюдения, скорость, координаты
 и страна регистрации. Если нет ни одной известной скорости, среднее равно `None`.
-Пример вызова из Python с заданными выше переменными окружения после загрузки данных
+После загрузки снимка можно выполнить поиск из Python.
 
 ```python
-from db_manager import DBManager
+from aircraft_tracker.config import database_config
+from aircraft_tracker.storage.db_manager import DBManager
 
-db = DBManager()
+db = DBManager(**database_config())
 for plane in db.get_aeroplanes_with_keyword("ACA"):
     print(plane.callsign, plane.airspace, plane.speed, plane.observed_at)
 ```
@@ -76,9 +112,12 @@ for plane in db.get_aeroplanes_with_keyword("ACA"):
 
 ## Проверка
 
+Для интеграционных тестов создайте отдельную базу `aircraft_tracker_test` и
+раскомментируйте в `.env` строку `TEST_DATABASE_DSN=dbname=aircraft_tracker_test`.
+Остальные параметры подключения берутся из тех же переменных `PG*`.
+
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-$env:TEST_DATABASE_DSN = "dbname=aircraft_tracker"
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
@@ -94,7 +133,7 @@ $env:TEST_DATABASE_DSN = "dbname=aircraft_tracker"
 и работает с прямоугольной областью, которая может включать соседние страны.
 В PostgreSQL он ничего не записывает.
 
-OpenSky можно использовать без входа. Для OAuth можно задать переменные окружения `OPENSKY_CLIENT_ID` и `OPENSKY_CLIENT_SECRET` в настройках запуска PyCharm.
+OpenSky можно использовать без входа. Для OAuth можно задать переменные окружения `OPENSKY_CLIENT_ID` и `OPENSKY_CLIENT_SECRET` в файле `.env` в корне проекта.
 
 ## Источники
 

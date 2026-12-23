@@ -10,7 +10,7 @@ from shapely import prepare
 from shapely.errors import GEOSException
 from shapely.geometry import MultiPolygon, Polygon, shape
 
-from api import APIError, BoundingBox, request_json
+from aircraft_tracker.clients.api import APIError, BoundingBox, request_json
 
 COUNTRIES = {
     "at": "Австрия", "be": "Бельгия", "de": "Германия", "hu": "Венгрия",

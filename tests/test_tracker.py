@@ -12,11 +12,12 @@ import pytest
 from psycopg2 import sql
 from shapely.geometry import Polygon, box, mapping
 
-from api import APIError, BoundingBox
-from borders import COUNTRIES, Country, load_countries, parse_country
-from db_manager import DBManager
-from snapshot import collect, locate_aircraft
-from tracker import run
+from aircraft_tracker.cli.tracker import run
+from aircraft_tracker.clients.api import APIError, BoundingBox
+from aircraft_tracker.clients.borders import COUNTRIES, Country, load_countries, parse_country
+from aircraft_tracker.config import load_environment
+from aircraft_tracker.domain.snapshot import collect, locate_aircraft
+from aircraft_tracker.storage.db_manager import DBManager
 
 NOW = datetime(2026, 1, 1, tzinfo=timezone.utc)
 WEST = Country("aa", "Alpha", BoundingBox(0, 5, 0, 5),
@@ -35,8 +36,8 @@ def test_borders_cached_and_rate_limited(tmp_path, monkeypatch):
     item = {"boundingbox": [0, 5, 4, 9], "geojson": mapping(EAST.border)}
     request = Mock(return_value=[item])
     sleep = Mock()
-    monkeypatch.setattr("borders.request_json", request)
-    monkeypatch.setattr("borders.time.sleep", sleep)
+    monkeypatch.setattr("aircraft_tracker.clients.borders.request_json", request)
+    monkeypatch.setattr("aircraft_tracker.clients.borders.time.sleep", sleep)
     first = load_countries(tmp_path)
     assert first == load_countries(tmp_path)
     assert len({c.code for c in first}) == len(COUNTRIES) == 10
@@ -78,9 +79,9 @@ def test_cli_refresh_then_read(monkeypatch, capsys):
     db = Mock(spec=DBManager)
     db.get_countries_and_aeroplanes_count.return_value = [("Alpha", 1)]
     db.get_avg_speed.return_value = 200
-    monkeypatch.setattr("tracker.load_countries", lambda _: [WEST])
+    monkeypatch.setattr("aircraft_tracker.cli.tracker.load_countries", lambda _: [WEST])
     fetch = Mock(return_value=(NOW, []))
-    monkeypatch.setattr("tracker.collect", fetch)
+    monkeypatch.setattr("aircraft_tracker.cli.tracker.collect", fetch)
     run(Namespace(command="refresh"), db)
     db.replace_snapshot.assert_called_once_with([WEST], NOW, [])
     run(Namespace(command="summary"), db)
@@ -97,6 +98,7 @@ def test_cli_refresh_then_read(monkeypatch, capsys):
 @pytest.fixture
 def db():
     """Создаёт изолированную схему PostgreSQL только в явно указанной тестовой БД."""
+    load_environment()
     dsn = os.getenv("TEST_DATABASE_DSN")
     if not dsn:
         pytest.skip("Для интеграционных тестов задайте TEST_DATABASE_DSN")

@@ -5,9 +5,9 @@ from datetime import datetime, timezone
 
 from shapely import intersects_xy
 
-from api import APIError, BoundingBox, OpenSkyAircraftAPI, parse_aircraft
-from borders import Country
-from models import Aircraft
+from aircraft_tracker.clients.api import APIError, BoundingBox, OpenSkyAircraftAPI, parse_aircraft
+from aircraft_tracker.clients.borders import Country
+from aircraft_tracker.domain.models import Aircraft
 
 
 @dataclass(frozen=True)

@@ -6,7 +6,7 @@ from dataclasses import asdict
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from models import Aircraft
+from aircraft_tracker.domain.models import Aircraft
 
 
 class StorageError(RuntimeError):

@@ -1,0 +1,1 @@
+"""Клиенты OpenSky и Nominatim."""
